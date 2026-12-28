@@ -1,0 +1,11 @@
+The development of reliable language models depends on tokenizers that treat text as a sequence of stable units. A tokenizer that splits common English words into many pieces increases sequence length, memory use, and training cost. Fertility, the average number of tokens per word, is a compact way to describe that tax.
+
+Engineers often train byte-level Byte Pair Encoding so that any Unicode string can be reconstructed exactly. The trainer starts from raw UTF-8 bytes and repeatedly merges the most frequent adjacent pair. After a few thousand merges, frequent words such as "language", "training", and "evaluation" become single tokens, while rare names remain sequences of shorter pieces.
+
+Evaluation should cover more than compression. Analysts also inspect unused vocabulary entries, rare tail tokens, and pieces whose strings appear in the corpus even though the encoder almost never emits the corresponding identifier. Those undertrained tokens can become glitch tokens later, because the model never saw enough gradient updates for that row of the embedding table.
+
+A practical workflow is therefore: collect a representative corpus, train a tokenizer, measure fertility and bytes per token, then scan the vocabulary against a held-out sample. If Portuguese news, English documentation, and source code will share one model, the training mixture should contain all three domains. Otherwise the tokenizer silently charges a higher token tax to the languages and formats it barely saw.
+
+The same discipline applies to special tokens. Markers such as end-of-text and padding must round-trip through encode and decode, and they must never be split by ordinary merges. A clean artifact records the merge list, the regular-expression pattern, the special-token table, and enough metadata to reproduce the training run.
+
+When a team compares two tokenizers, it should report fertility, continuation rate, vocabulary utilization, and cross-language parity rather than a single headline compression number. English is a convenient baseline, but it is not a universal optimum. A tokenizer that looks excellent on English prose can still fragment Portuguese morphology or Python indentation in ways that slow both training and inference.
