@@ -1,0 +1,65 @@
+from __future__ import annotations
+
+from collections import Counter
+from dataclasses import dataclass
+from pathlib import Path
+
+
+@dataclass
+class MergeStats:
+    pair: tuple[int, int]
+    frequency: int
+    new_id: int
+
+
+def load_corpus(path: Path) -> str:
+    """Read a UTF-8 corpus from disk."""
+    return path.read_text(encoding="utf-8")
+
+
+def count_pairs(ids: list[int]) -> Counter[tuple[int, int]]:
+    counts: Counter[tuple[int, int]] = Counter()
+    for index in range(len(ids) - 1):
+        counts[(ids[index], ids[index + 1])] += 1
+    return counts
+
+
+def apply_merge(ids: list[int], pair: tuple[int, int], new_id: int) -> list[int]:
+    merged: list[int] = []
+    cursor = 0
+    while cursor < len(ids):
+        if cursor < len(ids) - 1 and (ids[cursor], ids[cursor + 1]) == pair:
+            merged.append(new_id)
+            cursor += 2
+        else:
+            merged.append(ids[cursor])
+            cursor += 1
+    return merged
+
+
+export type TokenId = number;
+
+export interface TokenizerArtifact {
+  format: string;
+  merges: Array<[number, number]>;
+  specialTokens: string[];
+  pattern: string | null;
+}
+
+export function encodeBatch(texts: string[], encode: (text: string) => number[]): number[][] {
+  return texts.map((text) => encode(text));
+}
+
+export function fertility(tokenCount: number, wordCount: number): number {
+  if (wordCount === 0) {
+    return 0;
+  }
+  return tokenCount / wordCount;
+}
+
+# A small driver used by evaluation notebooks.
+if __name__ == "__main__":
+    corpus = load_corpus(Path("corpus.txt"))
+    print(f"chars={len(corpus)} bytes={len(corpus.encode('utf-8'))}")
+    sample_ids = list(corpus.encode("utf-8")[:32])
+    print(count_pairs(sample_ids))
